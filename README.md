@@ -14,7 +14,7 @@ Trabalho final da disciplina de **Processamento Digital de Imagens** (turma QUA-
 | Bruno Nascimento Brasilino de Freitas | 511399 | Dataset e referências: escolha do dataset, análise inicial (estrutura, quantidade de imagens por tipo de defeito, formato das anotações) e tela de cadastro de placas de referência |
 | Danilo Bezerra Vieira | 554767 | Tela de inspeção: carregamento da placa de referência e da testada lado a lado, componentes de visualização compartilhados e ponto de integração do registro (alinhamento) |
 | Francisco Vinicius Castro Silveira | 553889 | Tela de etapas: acompanhamento das etapas do processamento e dos parâmetros ajustáveis (limiar, tamanho do kernel, área mínima), com a versão inicial do processamento (diferença entre imagens, limiarização e operações morfológicas) |
-| Nataniel Marques Viana Neto | 554664 | Tela de resultados: destaque visual dos defeitos, resumo da análise, tabela das regiões detectadas, exportação em CSV e estrutura reservada para as métricas de avaliação |
+| Nataniel Marques Viana Neto | 554664 | Tela de resultados: destaque visual dos defeitos, resumo da análise, tabela das regiões detectadas, exportação em CSV e estrutura reservada para as métricas de avaliação. Versão em C++/CUDA (pasta `cuda/`): alinhamento, diferença e limiarização na CPU e na GPU, mapa de defeitos, medição de tempo e teste em lote |
 
 ## Motivação
 
@@ -145,3 +145,19 @@ Python, OpenCV, NumPy, Matplotlib e PySide6 (interface). C++, OpenCV e CUDA na v
 Em uma execução de demonstração com a imagem `01_missing_hole_01.jpg`, o sistema identificou a placa de referência 01 automaticamente e encontrou 3 regiões candidatas a defeito em cerca de 257 ms.
 
 A avaliação quantitativa contra as anotações do dataset (precisão, revocação e F1) e a classificação por tipo de defeito ainda estão em desenvolvimento.
+
+### Versão em CUDA
+
+A pasta [`cuda/`](cuda/README.md), feita por Nataniel, é a versão em C++/CUDA da parte central do sistema. O alinhamento corresponde ao `registro.py`, e a diferença, o limiar e o mapa de defeitos correspondem ao `pipeline.py`. A diferença absoluta e a limiarização rodam num kernel CUDA e também na CPU, para conferir o resultado e comparar os tempos.
+
+Resultados no servidor da disciplina (NVIDIA RTX 5070 e Intel i7-14700KF), com 60 imagens do dataset (a primeira de cada tipo de defeito em cada uma das 10 placas):
+
+| Medição | Resultado |
+|---|---|
+| Máscaras da CPU e da GPU iguais | 60 de 60 imagens |
+| Tempo médio na CPU | 3,19 ms |
+| Tempo médio do kernel na GPU | 0,039 ms (cerca de 82 vezes mais rápido) |
+| Tempo médio total na GPU, com as cópias de memória | 1,99 ms (cerca de 1,6 vez mais rápido) |
+| Imagens em que a quantidade de defeitos encontrados é igual à do gabarito | 46 de 60 |
+
+Cerca de 98% do tempo total da GPU é gasto copiando as imagens entre a RAM e a GPU. Por isso a aceleração total é bem menor que a do kernel. Como compilar, como executar e os resultados completos estão em [`cuda/README.md`](cuda/README.md).
