@@ -2,7 +2,9 @@
 
 O dataset usado é o **PKU-Market-PCB** (Universidade de Pequim), disponível em https://robotics.pkusz.edu.cn/resources/dataset/.
 
-Ele **não é versionado** neste repositório por causa do tamanho. Baixe e extraia em `dados/PCB_DATASET/` (pasta ignorada pelo git). As placas de referência cadastradas pela aba "Referências" ficam em `dados/referencias/`, também fora do versionamento.
+Ele **não é versionado** neste repositório por causa do tamanho. Baixe e extraia em `dados/PCB_DATASET/`. As placas de referência cadastradas pela aba "Referências" ficam em `dados/referencias/`.
+
+A pasta `dados/amostras/` traz uma amostra pequena do dataset (placa 07: a referência, uma imagem com defeitos e a mesma imagem girada), para testar o programa CUDA sem baixar o dataset completo. Ver `cuda/README.md`.
 
 # Estrutura do dataset
 

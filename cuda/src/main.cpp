@@ -3,6 +3,8 @@
 #include "alinhamento.h"
 #include "diferenca_cpu.h"
 #include "diferenca_gpu.h"
+#include <chrono>
+#include "mapa_defeitos.h"
 
 using namespace std;
 using namespace cv;
@@ -15,7 +17,7 @@ int main(int argc, char** argv) {
     cout << "Referencia: " << referencia.cols << " x " << referencia.rows << endl;
     cout << "Testada:    " << teste.cols << " x " << teste.rows << endl;
 
-    // converte para tons de cinza (um número de 0 a 255 por pixel)
+    // cvtColor converte para tons de cinza (um número de 0 a 255 por pixel)
     Mat cinza_referencia, cinza_teste;
     cvtColor(referencia, cinza_referencia, COLOR_BGR2GRAY);
     cvtColor(teste, cinza_teste, COLOR_BGR2GRAY);
@@ -56,8 +58,11 @@ int main(int argc, char** argv) {
     // máscara do mesmo tamanho, 1 canal de 8 bits (CV_8UC1)
     Mat mascara_cpu(suave_referencia.rows, suave_referencia.cols, CV_8UC1);
 
+    auto inicio_cpu = chrono::high_resolution_clock::now();
     diferenca_limiar_cpu(suave_referencia.data, suave_teste.data, mascara_cpu.data,
                          suave_referencia.cols, suave_referencia.rows, limiar);
+    auto fim_cpu = chrono::high_resolution_clock::now();
+    double tempo_cpu_ms = chrono::duration<double, milli>(fim_cpu - inicio_cpu).count();
 
     // ignora as bordas sem foto (área válida da etapa 2)
     bitwise_and(mascara_cpu, area_valida, mascara_cpu);
@@ -69,9 +74,16 @@ int main(int argc, char** argv) {
     // a mesma conta na GPU
     Mat mascara_gpu(suave_referencia.rows, suave_referencia.cols, CV_8UC1);
 
+    // aquecimento: a primeira chamada liga a GPU e é lenta; não entra na medição
     diferenca_limiar_gpu(suave_referencia.data, suave_teste.data, mascara_gpu.data,
                          suave_referencia.cols, suave_referencia.rows, limiar);
 
+    auto inicio_gpu = chrono::high_resolution_clock::now();
+    float tempo_kernel_ms = diferenca_limiar_gpu(suave_referencia.data, suave_teste.data, mascara_gpu.data,
+                                                 suave_referencia.cols, suave_referencia.rows, limiar);
+    auto fim_gpu = chrono::high_resolution_clock::now();
+    double tempo_gpu_total_ms = chrono::duration<double, milli>(fim_gpu - inicio_gpu).count();
+    
     bitwise_and(mascara_gpu, area_valida, mascara_gpu);
 
     cout << "Pixels marcados (GPU): " << countNonZero(mascara_gpu) << endl;
@@ -81,6 +93,11 @@ int main(int argc, char** argv) {
     int pixels_diferentes = countNonZero(mascara_cpu != mascara_gpu);
     cout << "Pixels diferentes entre CPU e GPU: " << pixels_diferentes << endl;
 
+    cout << endl << "Mapa de defeitos:" << endl;
+    Mat mapa;
+    int defeitos = gerar_mapa_defeitos(mascara_gpu, alinhada, mapa, 20);
+    cout << "Defeitos encontrados: " << defeitos << endl;
+    imwrite("../resultados/cuda/5_mapa_defeitos.png", mapa);
 
     Mat diferenca;
     absdiff(suave_referencia, suave_teste, diferenca);
@@ -94,7 +111,12 @@ int main(int argc, char** argv) {
     normalize(diferenca, diferenca_visual, 0, 255, NORM_MINMAX);
     imwrite("../resultados/cuda/3_diferenca.png", diferenca_visual);
 
-
+    cout << endl << "Tempos (diferenca + limiar):" << endl;
+    cout << "  CPU:                          " << tempo_cpu_ms << " ms" << endl;
+    cout << "  GPU, so o kernel:             " << tempo_kernel_ms << " ms" << endl;
+    cout << "  GPU, total (com as copias):   " << tempo_gpu_total_ms << " ms" << endl;
+    cout << "  Aceleracao do kernel:         " << tempo_cpu_ms / tempo_kernel_ms << "x" << endl;
+    cout << "  Aceleracao total:             " << tempo_cpu_ms / tempo_gpu_total_ms << "x" << endl;
 
 
     return 0;

@@ -24,7 +24,7 @@ __global__ void kernel_diferenca_limiar(const unsigned char* referencia, const u
 }
 
 //a função que roda na CPU e comanda a GPU
-void diferenca_limiar_gpu(const unsigned char* referencia, const unsigned char* teste,
+float diferenca_limiar_gpu(const unsigned char* referencia, const unsigned char* teste,
                           unsigned char* mascara, int largura, int altura, int limiar) {
     size_t bytes = (size_t)largura * altura * sizeof(unsigned char);
 
@@ -42,9 +42,20 @@ void diferenca_limiar_gpu(const unsigned char* referencia, const unsigned char* 
     dim3 threads(16, 16);
     dim3 blocos((largura + 15) / 16, (altura + 15) / 16);
 
-    // 4. lança o kernel e espera todas as threads terminarem
+    // 4. lança o kernel, medindo o tempo com eventos CUDA
+    cudaEvent_t inicio, fim;
+    cudaEventCreate(&inicio);
+    cudaEventCreate(&fim);
+
+    cudaEventRecord(inicio);
     kernel_diferenca_limiar<<<blocos, threads>>>(d_referencia, d_teste, d_mascara, largura, altura, limiar);
-    cudaDeviceSynchronize();
+    cudaEventRecord(fim);
+    cudaEventSynchronize(fim);   // espera a GPU chegar na marcação "fim"
+
+    float tempo_kernel_ms = 0;
+    cudaEventElapsedTime(&tempo_kernel_ms, inicio, fim);
+    cudaEventDestroy(inicio);
+    cudaEventDestroy(fim);
 
     // 5. copia a máscara de volta para a RAM
     cudaMemcpy(mascara, d_mascara, bytes, cudaMemcpyDeviceToHost);
@@ -53,4 +64,6 @@ void diferenca_limiar_gpu(const unsigned char* referencia, const unsigned char* 
     cudaFree(d_referencia);
     cudaFree(d_teste);
     cudaFree(d_mascara);
+
+    return tempo_kernel_ms;
 }

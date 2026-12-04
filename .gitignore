@@ -29,3 +29,8 @@ dados/referencias/*
 
 # Observação: resultados/ NÃO é ignorada, para que as saídas da análise do
 # dataset (CSVs e gráficos) possam ser versionadas e citadas no README.
+
+# Imagens geradas pelo programa CUDA (grandes; são recriadas ao rodar cuda/inspecao).
+# Só o lote.csv é versionado.
+resultados/cuda/*
+!resultados/cuda/lote.csv

@@ -24,7 +24,7 @@ Placas de circuito impresso estão em praticamente todo equipamento eletrônico,
 
 Desenvolver um sistema de inspeção visual capaz de localizar alterações entre uma placa eletrônica de referência e outra sob teste, com interface gráfica para acompanhar cada etapa do processamento e ajustar seus parâmetros. A comparação de pixels deve ser acelerada em GPU.
 
-**Estado atual:** protótipo funcional em Python (OpenCV e NumPy), com interface completa. A aceleração em GPU com CUDA é o próximo passo.
+**Estado atual:** protótipo funcional em Python (OpenCV e NumPy), com interface completa. A comparação de pixels (diferença absoluta e limiarização) também foi implementada em C++/CUDA, na pasta [`cuda/`](cuda/README.md), com conferência entre CPU e GPU e medição de tempo.
 
 ## Como funciona
 
@@ -104,14 +104,17 @@ inspecao-pcb-pdi/
 ├── main.py                      # ponto de entrada da aplicação
 ├── pyproject.toml               # dependências (gerenciadas com uv)
 ├── uv.lock
+├── cuda/                        # versão em C++/CUDA (ver cuda/README.md)
 ├── dados/
 │   ├── README.md                # estrutura e observações sobre o dataset
+│   ├── amostras/                # amostra da placa 07 para testar o programa CUDA
 │   └── referencias/             # placas de referência cadastradas (local)
 ├── docs/
 │   ├── fluxograma.svg           # casos de uso e fluxo de utilização
 │   └── PENDENCIAS.md            # itens em aberto do repositório
-├── resultados/                  # gerada ao rodar a análise do dataset
-│   └── analise_dataset/
+├── resultados/                  # gerada ao rodar a análise do dataset e o programa CUDA
+│   ├── analise_dataset/
+│   └── cuda/
 └── scripts/
     ├── analise_dataset.py       # análise inicial do dataset
     └── src/
@@ -135,7 +138,7 @@ O dataset não é versionado por causa do tamanho. Estrutura, quantidades e obse
 
 ## Tecnologias
 
-Python, OpenCV, NumPy, Matplotlib e PySide6 (interface). CUDA para aceleração em GPU está planejado.
+Python, OpenCV, NumPy, Matplotlib e PySide6 (interface). C++, OpenCV e CUDA na versão acelerada em GPU (pasta `cuda/`).
 
 ## Resultados
 

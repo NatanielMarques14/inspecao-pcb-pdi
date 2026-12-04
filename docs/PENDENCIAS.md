@@ -29,8 +29,8 @@ informação ou de arquivos de outros membros. Remover cada item quando resolvid
 
 ## Conteúdo do README a validar
 
-- [ ] **GPU/CUDA:** o README descreve o estado atual (protótipo em Python/OpenCV)
-      e trata a aceleração CUDA como próximo passo. Confirmar se isso reflete o código.
+- [x] **GPU/CUDA:** README atualizado. A versão em C++/CUDA está na pasta `cuda/`,
+      com instruções e resultados em `cuda/README.md`.
 - [ ] **Status das funcionalidades (F1 a F7):** tabela baseada no vídeo de
       demonstração e no email de divisão de tarefas; cada dono deve conferir a sua.
 - [ ] **Resultados/métricas:** a seção está preparada, mas as métricas contra as
