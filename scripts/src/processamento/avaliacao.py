@@ -1,5 +1,6 @@
 """
 Avaliação: compara as regiões encontradas com o gabarito do dataset (arquivos XML).
+Responsável: Nataniel
 
 Critério: uma região está certa se o seu centro cai dentro de uma caixa do gabarito.
 - Precisão: regiões certas / regiões encontradas

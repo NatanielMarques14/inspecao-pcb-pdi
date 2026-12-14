@@ -1,5 +1,5 @@
 """
-Versão inicial do processamento: compara a placa testada com a referência.
+Processamento: compara a placa testada com a referência.
 Responsável: Francisco (diferença, limiarização e morfologia)
 
 Etapas:
@@ -7,9 +7,11 @@ Etapas:
 2. Pré-processamento: tons de cinza + suavização
 3. Comparação: diferença absoluta + limiarização
 4. Análise: abertura morfológica + componentes conexos
-5. Classificação: ainda não implementada (todas as regiões ficam "não classificado")
+5. Classificação: tipo de defeito de cada região (classificacao.py)
 
-O formato do dicionário devolvido está descrito no README (contrato entre as telas).
+Devolve um dicionário com: imagem_teste (alinhada), etapas (lista de (nome, imagem)),
+regioes (cada uma com id, x, y, largura, altura, area, centro e tipo), parametros,
+angulo_estimado e tempo_segundos.
 """
 
 import time
@@ -17,7 +19,7 @@ import time
 import cv2
 import numpy as np
 
-from . import registro
+from . import classificacao, registro
 
 # valores iniciais dos parâmetros (a tela Etapas permite mudar)
 LIMIAR_PADRAO = 20
@@ -60,6 +62,7 @@ def executar(imagem_referencia, imagem_teste, alinhamento=None,
     cinza_teste = para_cinza(alinhada)
     suave_referencia = cv2.GaussianBlur(cinza_referencia, (5, 5), 0)
     suave_teste = cv2.GaussianBlur(cinza_teste, (5, 5), 0)
+    limiar_cobre = classificacao.limiar_do_cobre(suave_referencia)  # usado na classificação
 
     # 3. Comparação
     diferenca = cv2.absdiff(suave_referencia, suave_teste)
@@ -86,7 +89,8 @@ def executar(imagem_referencia, imagem_teste, alinhamento=None,
             "largura": int(largura), "altura": int(altura),
             "area": int(area),
             "centro": (float(centroides[indice][0]), float(centroides[indice][1])),
-            "tipo": "não classificado",  # 5. classificação: etapa futura
+            "tipo": classificacao.classificar(suave_referencia, suave_teste, limiar_cobre,
+                                              int(x), int(y), int(largura), int(altura)),
         })
 
     return {

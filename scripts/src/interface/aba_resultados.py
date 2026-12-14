@@ -1,6 +1,6 @@
 """
 Tela "Resultados": placa com os defeitos destacados, resumo, tabela das regiões,
-exportação em CSV e espaço reservado para as métricas de avaliação.
+exportação em CSV e métricas contra as anotações do dataset.
 """
 
 import csv

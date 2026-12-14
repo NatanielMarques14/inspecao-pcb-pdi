@@ -17,7 +17,7 @@ O programa compara uma placa de circuito impresso de **referência** (sem defeit
 
 Esta pasta é a versão em C++/CUDA da parte central do sistema de PDI do grupo, feito em Python, que tem uma interface gráfica para o usuário carregar as imagens e investigar os defeitos nas placas (pasta `scripts/`).
 
-A lógica é a mesma nas duas versões. Alguns valores padrão são diferentes:
+A lógica da comparação é a mesma nas duas versões. Algumas escolhas são diferentes:
 
 | Parâmetro | Python (`pipeline.py`) | C++/CUDA (esta pasta) |
 |---|---|---|
@@ -25,7 +25,8 @@ A lógica é a mesma nas duas versões. Alguns valores padrão são diferentes:
 | Limiar | 20 (ajustável na aba Etapas) | 20 (ajustável pela linha de comando) |
 | Abertura (morfologia) | 3 × 3 | 3 × 3 |
 | Área mínima | 20 px | 20 px |
-| Alinhamento | ORB 5000 pontos, Lowe 0,75, RANSAC 3 px | igual |
+| Alinhamento | ORB 5000 pontos, Lowe 0,75, RANSAC 3 px, transformação de similaridade (rotação, translação e escala) | ORB 5000 pontos, Lowe 0,75, RANSAC 3 px, homografia |
+| Classificação do tipo de defeito | sim (`classificacao.py`) | não (só localiza) |
 
 
 ### Etapas

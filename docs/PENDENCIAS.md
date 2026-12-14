@@ -2,10 +2,6 @@
 
 Itens em aberto. Remover cada item quando resolvido.
 
-## Funcionalidades
-
-- [ ] **Classificação por tipo de defeito (F4):** as regiões saem como "não classificado".
-
 ## Decisões a confirmar com a equipe
 
 - [ ] **`resultados/`:** não está ignorada, para versionar as saídas da análise do

@@ -13,8 +13,8 @@ Trabalho final da disciplina de **Processamento Digital de Imagens** (turma QUA-
 | Breno Fernandes Barbosa de Sousa | 520394 | Funcionalidades e integração: definição das funcionalidades e do fluxo de utilização, janela principal que integra as abas, organização do repositório e README |
 | Bruno Nascimento Brasilino de Freitas | 511399 | Dataset e referências: escolha do dataset, análise inicial (estrutura, quantidade de imagens por tipo de defeito, formato das anotações) e tela de cadastro de placas de referência |
 | Danilo Bezerra Vieira | 554767 | Tela de inspeção: carregamento da placa de referência e da testada lado a lado, componentes de visualização compartilhados e ponto de integração do registro (alinhamento) |
-| Francisco Vinicius Castro Silveira | 553889 | Tela de etapas: acompanhamento das etapas do processamento e dos parâmetros ajustáveis (limiar, tamanho do kernel, área mínima), com a versão inicial do processamento (diferença entre imagens, limiarização e operações morfológicas) |
-| Nataniel Marques Viana Neto | 554664 | Tela de resultados: destaque visual dos defeitos, resumo da análise, tabela das regiões detectadas, exportação em CSV e métricas contra as anotações do dataset (`avaliacao.py`). Versão em C++/CUDA (pasta `cuda/`): alinhamento, diferença e limiarização na CPU e na GPU, mapa de defeitos, medição de tempo e teste em lote |
+| Francisco Vinicius Castro Silveira | 553889 | Tela de etapas: acompanhamento das etapas do processamento e dos parâmetros ajustáveis (limiar, tamanho do kernel, área mínima), e o processamento (diferença entre imagens, limiarização e operações morfológicas) |
+| Nataniel Marques Viana Neto | 554664 | Tela de resultados: destaque visual dos defeitos, resumo da análise, tabela das regiões detectadas, exportação em CSV, métricas contra as anotações do dataset (`avaliacao.py`) e classificação por tipo de defeito (`classificacao.py`). Versão em C++/CUDA (pasta `cuda/`): alinhamento, diferença e limiarização na CPU e na GPU, mapa de defeitos, medição de tempo e teste em lote |
 
 ## Motivação
 
@@ -24,11 +24,11 @@ Placas de circuito impresso estão em praticamente todo equipamento eletrônico,
 
 Desenvolver um sistema de inspeção visual capaz de localizar alterações entre uma placa eletrônica de referência e outra sob teste, com interface gráfica para acompanhar cada etapa do processamento e ajustar seus parâmetros. A comparação de pixels deve ser acelerada em GPU.
 
-**Estado atual:** protótipo funcional em Python (OpenCV e NumPy), com interface completa. A comparação de pixels (diferença absoluta e limiarização) também foi implementada em C++/CUDA, na pasta [`cuda/`](cuda/README.md), com conferência entre CPU e GPU e medição de tempo.
+**Estado atual:** sistema funcional em Python (OpenCV e NumPy), com interface completa e as sete funcionalidades (F1 a F7) implementadas. A comparação de pixels (diferença absoluta e limiarização) também foi implementada em C++/CUDA, na pasta [`cuda/`](cuda/README.md), com conferência entre CPU e GPU e medição de tempo.
 
 ## Como funciona
 
-O usuário carrega a foto de uma placa recém-fabricada. O sistema identifica sozinho qual placa de referência usar, alinha as duas imagens (a placa pode chegar girada), compara pixel a pixel, limpa o resultado e mostra as regiões candidatas a defeito. Se o resultado não convence, o usuário consulta as etapas intermediárias, ajusta os parâmetros e reprocessa sem precisar alinhar de novo. Por fim, exporta a tabela de regiões em CSV.
+O usuário carrega a foto de uma placa recém-fabricada. O sistema identifica sozinho qual placa de referência usar, alinha as duas imagens (a placa pode chegar girada), compara pixel a pixel, limpa o resultado e mostra as regiões candidatas a defeito, cada uma com o seu tipo (os seis tipos do dataset). Se o resultado não convence, o usuário consulta as etapas intermediárias, ajusta os parâmetros e reprocessa sem precisar alinhar de novo. Por fim, exporta a tabela de regiões em CSV.
 
 Fluxo completo, com exemplos de cada etapa: [`docs/fluxograma.svg`](docs/fluxograma.svg)
 
@@ -41,7 +41,7 @@ Fluxo completo, com exemplos de cada etapa: [`docs/fluxograma.svg`](docs/fluxogr
 | F1 | Identificação automática da referência | aba Inspeção, `registro.py` | implementada |
 | F2 | Comparação com a placa de referência (pré-processamento e registro/alinhamento) | `pipeline.py`, `registro.py` | implementada |
 | F3 | Localização e destaque dos defeitos | `pipeline.py`, aba Resultados | implementada |
-| F4 | Classificação por tipo de defeito | `pipeline.py` | **pendente** (as regiões saem como "não classificado") |
+| F4 | Classificação por tipo de defeito | `classificacao.py` | implementada |
 | F5 | Etapas intermediárias e ajuste de parâmetros | aba Etapas | implementada |
 | F6 | Cadastro de placas de referência | aba Referências | implementada |
 | F7 | Exportação dos resultados em CSV | aba Resultados | implementada |
@@ -136,7 +136,8 @@ inspecao-pcb-pdi/
         │   └── componentes.py   # componentes de visualização compartilhados
         └── processamento/
             ├── avaliacao.py     # métricas contra as anotações XML do dataset
-            ├── pipeline.py      # comparação, limiarização, morfologia e análise de regiões
+            ├── classificacao.py # tipo de defeito de cada região
+            ├── pipeline.py      # comparação, limiarização, morfologia, regiões e classificação
             └── registro.py      # identificação da referência e registro (alinhamento)
 ```
 
@@ -158,23 +159,46 @@ Com a imagem `01_missing_hole_01.jpg`, o sistema identifica a placa de referênc
 
 Uma região conta como certa quando o seu centro cai dentro de uma caixa do gabarito (arquivos XML do dataset). Precisão é a fração das regiões encontradas que estão certas; revocação é a fração dos defeitos do gabarito que foram encontrados.
 
+A coluna "Classificação correta" conta, entre as regiões que caem num defeito do gabarito, quantas receberam o tipo certo.
+
 Avaliação com 60 imagens (a primeira de cada tipo de defeito em cada uma das 10 placas), com os parâmetros padrão (limiar 20, kernel 3, área mínima 20):
 
-| Tipo de defeito | Defeitos no gabarito | Defeitos encontrados | Falsos positivos | Precisão | Revocação | F1 |
-|---|---|---|---|---|---|---|
-| Missing_hole | 44 | 44 | 0 | 100,0% | 100,0% | 1,00 |
-| Mouse_bite | 46 | 45 | 2 | 95,7% | 97,8% | 0,97 |
-| Open_circuit | 44 | 41 | 1 | 97,7% | 93,2% | 0,95 |
-| Short | 44 | 44 | 1 | 98,0% | 100,0% | 0,99 |
-| Spur | 46 | 42 | 1 | 97,7% | 91,3% | 0,94 |
-| Spurious_copper | 46 | 43 | 2 | 96,0% | 93,5% | 0,95 |
-| **Total** | **270** | **259** | **7** | **97,5%** | **95,9%** | **0,97** |
+| Tipo de defeito | Defeitos no gabarito | Defeitos encontrados | Falsos positivos | Precisão | Revocação | F1 | Classificação correta |
+|---|---|---|---|---|---|---|---|
+| Missing_hole | 44 | 44 | 0 | 100,0% | 100,0% | 1,00 | 97,7% |
+| Mouse_bite | 46 | 45 | 2 | 95,7% | 97,8% | 0,97 | 95,6% |
+| Open_circuit | 44 | 41 | 1 | 97,7% | 93,2% | 0,95 | 100,0% |
+| Short | 44 | 44 | 1 | 98,0% | 100,0% | 0,99 | 91,8% |
+| Spur | 46 | 42 | 1 | 97,7% | 91,3% | 0,94 | 100,0% |
+| Spurious_copper | 46 | 43 | 2 | 96,0% | 93,5% | 0,95 | 100,0% |
+| **Total** | **270** | **259** | **7** | **97,5%** | **95,9%** | **0,97** | **97,4%** |
 
-A classificação por tipo de defeito (F4) ainda está em desenvolvimento.
+As mesmas 60 imagens na versão girada do dataset (pasta `rotation/`, rotações de −10° a +10°):
+
+| | Defeitos no gabarito | Defeitos encontrados | Falsos positivos | Precisão | Revocação | F1 | Classificação correta |
+|---|---|---|---|---|---|---|---|
+| **Total (giradas)** | **270** | **259** | **16** | **94,4%** | **95,9%** | **0,95** | **97,1%** |
+
+A identificação automática da referência acertou a placa nas 120 imagens (60 normais e 60 giradas).
+
+### Classificação por tipo de defeito
+
+Cada região é classificada em `classificacao.py` olhando o cobre (a parte clara da placa) numa vizinhança de 20 px, na referência e na testada alinhada:
+
+| O cobre diminuiu? | O que mudou na vizinhança | Tipo |
+|---|---|---|
+| sim | apareceu um furo fechado | `missing_hole` |
+| sim | a trilha se partiu em dois pedaços | `open_circuit` |
+| sim | nenhum dos dois (só uma "mordida" na borda) | `mouse_bite` |
+| não | dois pedaços de cobre viraram um | `short` |
+| não | apareceu um pedaço de cobre solto | `spurious_copper` |
+| não | nenhum dos dois (cobre grudado numa trilha) | `spur` |
+
+O limiar que separa o cobre do fundo é calculado com dois Otsu: o primeiro, na imagem inteira, separa os pads (bem claros) do resto; o segundo, só nos pixels abaixo desse valor, separa o cobre do fundo. A confusão mais frequente é `short` classificado como `spur`.
 
 ### Versão em CUDA
 
-A pasta [`cuda/`](cuda/README.md), feita por Nataniel, é a versão em C++/CUDA da parte central do sistema. O alinhamento corresponde ao `registro.py`, e a diferença, o limiar e o mapa de defeitos correspondem ao `pipeline.py`. A diferença absoluta e a limiarização rodam num kernel CUDA e também na CPU, para conferir o resultado e comparar os tempos. A lógica e o limiar padrão (20) são os mesmos do Python. A suavização é gaussiana 3 × 3 (5 × 5 no Python).
+A pasta [`cuda/`](cuda/README.md), feita por Nataniel, é a versão em C++/CUDA da parte central do sistema. O alinhamento corresponde ao `registro.py`, e a diferença, o limiar e o mapa de defeitos correspondem ao `pipeline.py`. A diferença absoluta e a limiarização rodam num kernel CUDA e também na CPU, para conferir o resultado e comparar os tempos. A lógica da comparação e o limiar padrão (20) são os mesmos do Python. Mudam a suavização (gaussiana 3 × 3; 5 × 5 no Python) e o modelo do alinhamento (homografia; similaridade no Python). A classificação por tipo de defeito existe só no Python.
 
 Resultados no servidor da disciplina (NVIDIA RTX 5070 e Intel i7-14700KF), com 60 imagens do dataset (a primeira de cada tipo de defeito em cada uma das 10 placas):
 

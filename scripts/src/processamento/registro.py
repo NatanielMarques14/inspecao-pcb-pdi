@@ -6,10 +6,10 @@ As duas tarefas usam a mesma ideia:
 1. achar pontos característicos (ORB) nas duas imagens;
 2. casar os pontos parecidos;
 3. com RANSAC, ficar só com os casamentos que concordam com uma mesma
-   transformação geométrica (homografia).
+   transformação geométrica (similaridade: rotação, translação e escala).
 
 - Identificar: a referência com mais casamentos consistentes é a placa certa.
-- Alinhar: a homografia encontrada leva a placa testada para cima da referência.
+- Alinhar: a transformação encontrada leva a placa testada para cima da referência.
 
 Para ficar rápido, os pontos são calculados numa versão reduzida da imagem e a
 transformação é ajustada para o tamanho real. A identificação só precisa saber
@@ -26,8 +26,9 @@ PONTOS_IDENTIFICACAO = 3000     # quantidade de pontos ORB
 MINIMO_CORRESPONDENCIAS = 40    # abaixo disso: "referência não encontrada"
 
 # alinhamento: mais lento, mas com precisão de pixel
-# (com 1000 px, sobravam erros de 1-2 px nas bordas das trilhas, que viravam falsos defeitos)
-TAMANHO_ALINHAMENTO = 2000
+# 4000 px é maior que todas as fotos do dataset: o alinhamento usa a imagem inteira,
+# sem reduzir, e fica com precisão de pixel (reduzir deixava erros nas bordas das trilhas)
+TAMANHO_ALINHAMENTO = 4000
 PONTOS_ALINHAMENTO = 5000
 LIMIAR_RANSAC = 3.0             # erro máximo (px) para um par contar como consistente
 
@@ -74,9 +75,14 @@ def estimar_homografia(pontos_teste, pontos_referencia):
     origem /= pontos_teste["escala"]
     destino /= pontos_referencia["escala"]
 
-    homografia, inliers = cv2.findHomography(origem, destino, cv2.RANSAC, LIMIAR_RANSAC)
-    if homografia is None:
+    # a placa só gira, desloca e muda de escala (câmera sempre de cima): a transformação
+    # de similaridade descreve exatamente isso; a homografia tem liberdade a mais
+    # (perspectiva) e pode entortar a imagem nos cantos
+    similaridade, inliers = cv2.estimateAffinePartial2D(origem, destino, method=cv2.RANSAC,
+                                                        ransacReprojThreshold=LIMIAR_RANSAC)
+    if similaridade is None:
         return None, 0
+    homografia = np.vstack([similaridade, [0, 0, 1]])  # 3 x 3, para o warpPerspective
     return homografia, int(inliers.sum())
 
 
