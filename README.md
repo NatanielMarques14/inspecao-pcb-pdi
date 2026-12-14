@@ -14,7 +14,7 @@ Trabalho final da disciplina de **Processamento Digital de Imagens** (turma QUA-
 | Bruno Nascimento Brasilino de Freitas | 511399 | Dataset e referências: escolha do dataset, análise inicial (estrutura, quantidade de imagens por tipo de defeito, formato das anotações) e tela de cadastro de placas de referência |
 | Danilo Bezerra Vieira | 554767 | Tela de inspeção: carregamento da placa de referência e da testada lado a lado, componentes de visualização compartilhados e ponto de integração do registro (alinhamento) |
 | Francisco Vinicius Castro Silveira | 553889 | Tela de etapas: acompanhamento das etapas do processamento e dos parâmetros ajustáveis (limiar, tamanho do kernel, área mínima), com a versão inicial do processamento (diferença entre imagens, limiarização e operações morfológicas) |
-| Nataniel Marques Viana Neto | 554664 | Tela de resultados: destaque visual dos defeitos, resumo da análise, tabela das regiões detectadas, exportação em CSV e estrutura reservada para as métricas de avaliação. Versão em C++/CUDA (pasta `cuda/`): alinhamento, diferença e limiarização na CPU e na GPU, mapa de defeitos, medição de tempo e teste em lote |
+| Nataniel Marques Viana Neto | 554664 | Tela de resultados: destaque visual dos defeitos, resumo da análise, tabela das regiões detectadas, exportação em CSV e métricas contra as anotações do dataset (`avaliacao.py`). Versão em C++/CUDA (pasta `cuda/`): alinhamento, diferença e limiarização na CPU e na GPU, mapa de defeitos, medição de tempo e teste em lote |
 
 ## Motivação
 
@@ -46,7 +46,7 @@ Fluxo completo, com exemplos de cada etapa: [`docs/fluxograma.svg`](docs/fluxogr
 | F6 | Cadastro de placas de referência | aba Referências | implementada |
 | F7 | Exportação dos resultados em CSV | aba Resultados | implementada |
 
-As métricas contra as anotações (precisão, revocação, F1 e falsos positivos) têm lugar reservado na aba Resultados e serão preenchidas quando a avaliação for implementada.
+Quando a placa testada é uma imagem do dataset, a aba Resultados mostra também as métricas contra as anotações (precisão, revocação, F1 e falsos positivos), calculadas em `avaliacao.py`.
 
 ### Casos de uso
 
@@ -66,7 +66,7 @@ A janela principal (`scripts/src/interface/janela_principal.py`) reúne quatro a
 |---|---|
 | **Inspeção** | Carrega a placa testada, identifica a referência e mostra as duas lado a lado. Dispara a inspeção. |
 | **Etapas** | Mostra cada etapa do processamento e os parâmetros ajustáveis (limiar, kernel, área mínima). |
-| **Resultados** | Mostra os defeitos destacados, o resumo da análise, a tabela de regiões e exporta o CSV. |
+| **Resultados** | Mostra os defeitos destacados, o resumo da análise, as métricas contra o gabarito (quando a imagem é do dataset), a tabela de regiões e exporta o CSV. |
 | **Referências** | Lista, importa (do `PCB_USED` do dataset), cadastra e remove placas de referência. |
 
 Comunicação entre as telas:
@@ -114,7 +114,7 @@ inspecao-pcb-pdi/
 ├── dados/
 │   ├── README.md                # estrutura e observações sobre o dataset
 │   ├── amostras/                # amostra da placa 07 para testar o programa CUDA
-│   ├── referencias/             # só o .gitkeep no repositório
+│   ├── referencias/             # placas cadastradas pela aba Referências (local, ignorada pelo git)
 │   └── PCB_DATASET/             # dataset completo (baixado à parte, ignorado pelo git)
 ├── docs/
 │   ├── fluxograma.svg           # casos de uso e fluxo de utilização
@@ -126,7 +126,6 @@ inspecao-pcb-pdi/
 │   └── cuda/                    # gerada pelo programa CUDA (só o lote.csv é versionado)
 └── scripts/
     ├── analise_dataset.py       # análise inicial do dataset
-    ├── dados/referencias/       # placas cadastradas pela aba Referências (local, ignorada pelo git)
     └── src/
         ├── interface/           # telas (PySide6)
         │   ├── janela_principal.py
@@ -136,6 +135,7 @@ inspecao-pcb-pdi/
         │   ├── aba_referencias.py
         │   └── componentes.py   # componentes de visualização compartilhados
         └── processamento/
+            ├── avaliacao.py     # métricas contra as anotações XML do dataset
             ├── pipeline.py      # comparação, limiarização, morfologia e análise de regiões
             └── registro.py      # identificação da referência e registro (alinhamento)
 ```
@@ -152,13 +152,29 @@ Python, OpenCV, NumPy, Matplotlib e PySide6 (interface). C++, OpenCV e CUDA na v
 
 ## Resultados
 
-Em uma execução de demonstração com a imagem `01_missing_hole_01.jpg`, o sistema identificou a placa de referência 01 automaticamente e encontrou 3 regiões candidatas a defeito em cerca de 257 ms.
+Com a imagem `01_missing_hole_01.jpg`, o sistema identifica a placa de referência 01 automaticamente e encontra 3 regiões, as 3 dentro das caixas do gabarito (precisão e revocação de 100%).
 
-A avaliação quantitativa contra as anotações do dataset (precisão, revocação e F1) e a classificação por tipo de defeito ainda estão em desenvolvimento.
+### Métricas contra as anotações
+
+Uma região conta como certa quando o seu centro cai dentro de uma caixa do gabarito (arquivos XML do dataset). Precisão é a fração das regiões encontradas que estão certas; revocação é a fração dos defeitos do gabarito que foram encontrados.
+
+Avaliação com 60 imagens (a primeira de cada tipo de defeito em cada uma das 10 placas), com os parâmetros padrão (limiar 20, kernel 3, área mínima 20):
+
+| Tipo de defeito | Defeitos no gabarito | Defeitos encontrados | Falsos positivos | Precisão | Revocação | F1 |
+|---|---|---|---|---|---|---|
+| Missing_hole | 44 | 44 | 0 | 100,0% | 100,0% | 1,00 |
+| Mouse_bite | 46 | 45 | 2 | 95,7% | 97,8% | 0,97 |
+| Open_circuit | 44 | 41 | 1 | 97,7% | 93,2% | 0,95 |
+| Short | 44 | 44 | 1 | 98,0% | 100,0% | 0,99 |
+| Spur | 46 | 42 | 1 | 97,7% | 91,3% | 0,94 |
+| Spurious_copper | 46 | 43 | 2 | 96,0% | 93,5% | 0,95 |
+| **Total** | **270** | **259** | **7** | **97,5%** | **95,9%** | **0,97** |
+
+A classificação por tipo de defeito (F4) ainda está em desenvolvimento.
 
 ### Versão em CUDA
 
-A pasta [`cuda/`](cuda/README.md), feita por Nataniel, é a versão em C++/CUDA da parte central do sistema. O alinhamento corresponde ao `registro.py`, e a diferença, o limiar e o mapa de defeitos correspondem ao `pipeline.py`. A diferença absoluta e a limiarização rodam num kernel CUDA e também na CPU, para conferir o resultado e comparar os tempos. A lógica é a mesma do Python. Alguns valores padrão mudam: a suavização é gaussiana 3 × 3 (5 × 5 no Python) e o limiar é 20 (40 no Python).
+A pasta [`cuda/`](cuda/README.md), feita por Nataniel, é a versão em C++/CUDA da parte central do sistema. O alinhamento corresponde ao `registro.py`, e a diferença, o limiar e o mapa de defeitos correspondem ao `pipeline.py`. A diferença absoluta e a limiarização rodam num kernel CUDA e também na CPU, para conferir o resultado e comparar os tempos. A lógica e o limiar padrão (20) são os mesmos do Python. A suavização é gaussiana 3 × 3 (5 × 5 no Python).
 
 Resultados no servidor da disciplina (NVIDIA RTX 5070 e Intel i7-14700KF), com 60 imagens do dataset (a primeira de cada tipo de defeito em cada uma das 10 placas):
 

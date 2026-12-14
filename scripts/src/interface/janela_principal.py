@@ -12,7 +12,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QTabWidget
 
-from ..processamento import pipeline
+from ..processamento import avaliacao, pipeline
 
 from .aba_etapas import AbaEtapas
 from .aba_inspecao import AbaInspecao
@@ -111,6 +111,10 @@ class JanelaPrincipal(QMainWindow):
             self.aba_inspecao.mostrar_situacao("Erro no processamento.")
             return False
         QApplication.restoreOverrideCursor()
+
+        # métricas contra o gabarito XML do dataset (se a imagem tiver um)
+        caminho_xml = avaliacao.caminho_anotacao(self.aba_inspecao.caminho_teste)
+        resultado["metricas"] = avaliacao.avaliar(resultado["regioes"], caminho_xml)
 
         self.aba_etapas.mostrar_etapas(resultado)
         self.aba_resultados.mostrar_resultados(resultado)

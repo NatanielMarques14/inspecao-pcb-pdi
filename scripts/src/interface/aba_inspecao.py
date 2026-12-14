@@ -30,6 +30,7 @@ class AbaInspecao(QWidget):
         super().__init__(parent)
         self.imagem_teste = None
         self.imagem_referencia = None
+        self.caminho_teste = None      # caminho do arquivo, para achar o gabarito XML
         self.referencias = []          # lista vinda da tela Referências
         self.pontos_referencias = {}   # cache: caminho -> pontos ORB (calcula uma vez só)
 
@@ -96,6 +97,7 @@ class AbaInspecao(QWidget):
         if imagem is None:
             QMessageBox.warning(self, "Imagem inválida", f"Não foi possível abrir:\n{caminho}")
             return
+        self.caminho_teste = caminho
         self.carregar_teste(imagem, Path(caminho).name)
 
     def carregar_teste(self, imagem, nome_arquivo):

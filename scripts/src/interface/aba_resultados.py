@@ -60,16 +60,16 @@ class AbaResultados(QWidget):
         resumo.addRow("Rotação corrigida:", self.rotulo_angulo)
         resumo.addRow("Tempo de processamento:", self.rotulo_tempo)
 
-        # --- Métricas: preenchidas quando a avaliação com as anotações XML existir ---
+        # --- Métricas contra as anotações XML do dataset (avaliacao.py) ---
         grupo_metricas = QGroupBox("Métricas contra as anotações")
         metricas = QFormLayout(grupo_metricas)
         self.rotulos_metricas = {}
         for nome in ["Precisão", "Revocação", "F1", "Falsos positivos"]:
             self.rotulos_metricas[nome] = QLabel("—")
             metricas.addRow(f"{nome}:", self.rotulos_metricas[nome])
-        aviso = QLabel("Disponível quando a avaliação for implementada.")
-        aviso.setObjectName("textoSecundario")
-        metricas.addRow(aviso)
+        self.aviso_metricas = QLabel("Rode uma inspeção com uma imagem do dataset.")
+        self.aviso_metricas.setObjectName("textoSecundario")
+        metricas.addRow(self.aviso_metricas)
 
         # --- Tabela de regiões ---
         self.tabela = QTableWidget(0, len(COLUNAS))
@@ -116,6 +116,20 @@ class AbaResultados(QWidget):
             for coluna, chave in enumerate(CHAVES):
                 self.tabela.setItem(linha, coluna, QTableWidgetItem(str(regiao[chave])))
 
+        # métricas contra o gabarito (só quando a imagem é do dataset e tem XML)
+        metricas = resultado.get("metricas")
+        if metricas is None:
+            for rotulo in self.rotulos_metricas.values():
+                rotulo.setText("—")
+            self.aviso_metricas.setText("Sem gabarito: abra uma imagem da pasta PCB_DATASET.")
+        else:
+            self.rotulos_metricas["Precisão"].setText(f"{metricas['precisao']:.0%}")
+            self.rotulos_metricas["Revocação"].setText(f"{metricas['revocacao']:.0%}")
+            self.rotulos_metricas["F1"].setText(f"{metricas['f1']:.2f}")
+            self.rotulos_metricas["Falsos positivos"].setText(str(metricas["falsos_positivos"]))
+            self.aviso_metricas.setText(
+                f"{metricas['defeitos_achados']} de {metricas['defeitos_gabarito']} defeitos do gabarito encontrados.")
+        
         self.botao_exportar.setEnabled(bool(regioes))
         self.visualizador.mostrar(desenhar_regioes(resultado["imagem_teste"], regioes))
 

@@ -20,7 +20,7 @@ import numpy as np
 from . import registro
 
 # valores iniciais dos parâmetros (a tela Etapas permite mudar)
-LIMIAR_PADRAO = 40
+LIMIAR_PADRAO = 20
 TAMANHO_KERNEL_PADRAO = 3
 AREA_MINIMA_PADRAO = 20
 

@@ -22,10 +22,6 @@ Thumbs.db
 # (ver dados/README.md)
 dados/PCB_DATASET/
 
-# Referências cadastradas localmente pela tela "Referências" (cada máquina tem as suas).
-# O .gitkeep mantém a pasta no repositório.
-dados/referencias/*
-!dados/referencias/.gitkeep
 
 # Observação: resultados/ NÃO é ignorada, para que as saídas da análise do
 # dataset (CSVs e gráficos) possam ser versionadas e citadas no README.
@@ -35,8 +31,10 @@ dados/referencias/*
 resultados/cuda/*
 !resultados/cuda/lote.csv
 
-# Referências cadastradas pela aba Referências (gravadas em scripts/dados/referencias/)
-scripts/dados/
+# Referências cadastradas localmente pela tela "Referências" (cada máquina tem as suas).
+# O .gitkeep mantém a pasta no repositório.
+dados/referencias/*
+!dados/referencias/.gitkeep
 
 # Arquivos de workspace do VS Code
 *.code-workspace

@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 
 from .componentes import VisualizadorImagem, ler_imagem
 
-RAIZ_PROJETO = Path(__file__).resolve().parents[2]
+RAIZ_PROJETO = Path(__file__).resolve().parents[3] # raiz do projeto (este arquivo está em scripts/src/interfac
 PASTA_REFERENCIAS = RAIZ_PROJETO / "dados" / "referencias"
 ARQUIVO_LISTA = PASTA_REFERENCIAS / "referencias.json"
 EXTENSOES = {".jpg", ".jpeg", ".png", ".bmp"}

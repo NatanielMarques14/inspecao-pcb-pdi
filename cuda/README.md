@@ -22,7 +22,7 @@ A lógica é a mesma nas duas versões. Alguns valores padrão são diferentes:
 | Parâmetro | Python (`pipeline.py`) | C++/CUDA (esta pasta) |
 |---|---|---|
 | Suavização | gaussiana 5 × 5 | gaussiana 3 × 3 |
-| Limiar | 40 (ajustável na aba Etapas) | 20 (ajustável pela linha de comando) |
+| Limiar | 20 (ajustável na aba Etapas) | 20 (ajustável pela linha de comando) |
 | Abertura (morfologia) | 3 × 3 | 3 × 3 |
 | Área mínima | 20 px | 20 px |
 | Alinhamento | ORB 5000 pontos, Lowe 0,75, RANSAC 3 px | igual |
