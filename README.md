@@ -82,20 +82,34 @@ O alinhamento é calculado uma vez por par de imagens e reaproveitado quando só
 
 ## Como executar
 
+### Windows (inicialização simplificada)
+
+Baixe ou clone o repositório e execute `executar_windows.bat` na raiz do projeto (dois cliques ou pelo CMD). É necessário ter Python com pip ou uv instalado e acesso à internet na primeira configuração. O iniciador prepara o ambiente virtual Python 3.11 com as versões do `uv.lock` e abre a interface. O PySide6 está fixado em 6.8.3 por compatibilidade observada no Windows.
+
+### Execução manual (Windows ou Linux)
+
 Requisitos: [uv](https://docs.astral.sh/uv/) instalado.
 
 ```bash
 git clone https://github.com/NatanielMarques14/inspecao-pcb-pdi.git
 cd inspecao-pcb-pdi
-uv sync
-uv run python main.py
+uv sync --locked --python 3.11
+uv run --locked python main.py
 ```
 
 Rode sempre a partir da raiz do projeto. Para a análise do dataset (gera a pasta `resultados/analise_dataset/`):
 
 ```bash
-uv run python scripts/analise_dataset.py dados/PCB_DATASET
+uv run --locked python scripts/analise_dataset.py dados/PCB_DATASET
 ```
+
+### Teste rápido sem baixar o dataset completo
+
+1. Na aba Referências, cadastre a imagem `dados/amostras/07.JPG` com o nome Placa 07.
+2. Na aba Inspeção, abra `dados/amostras/normal/07_short_01.jpg` ou `dados/amostras/girada/07_short_01.jpg` e inspecione a placa.
+3. Na aba Etapas, consulte as sobreposições antes e após o registro e as imagens suavizadas. Na aba Resultados, selecione uma região para comparar os recortes.
+
+As referências cadastradas e o ambiente `.venv` são locais e não devem ser enviados ao Git. As amostras incluídas não possuem anotações XML, portanto não permitem calcular as métricas contra o gabarito.
 
 ## Estrutura do repositório
 

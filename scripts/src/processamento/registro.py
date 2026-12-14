@@ -33,6 +33,10 @@ PONTOS_ALINHAMENTO = 5000
 LIMIAR_RANSAC = 3.0             # erro máximo (px) para um par contar como consistente
 
 
+class ErroAlinhamento(RuntimeError):
+    """Não foi possível estimar a transformação entre as duas placas."""
+
+
 def calcular_pontos(imagem, tamanho=TAMANHO_IDENTIFICACAO, quantidade=PONTOS_IDENTIFICACAO):
     """Calcula os pontos ORB de uma imagem.
 
@@ -107,6 +111,7 @@ def alinhar(imagem_referencia, imagem_teste):
     Devolve (testada alinhada, máscara da área válida, homografia).
     A máscara marca com 255 a parte da imagem alinhada que veio de fato da foto;
     o resto (bordas que ficaram vazias depois de girar) não deve ser comparado.
+    Levanta ErroAlinhamento quando não é possível estimar a transformação.
     """
     pontos_teste = calcular_pontos(imagem_teste, TAMANHO_ALINHAMENTO, PONTOS_ALINHAMENTO)
     pontos_referencia = calcular_pontos(imagem_referencia, TAMANHO_ALINHAMENTO, PONTOS_ALINHAMENTO)
@@ -114,9 +119,10 @@ def alinhar(imagem_referencia, imagem_teste):
     altura, largura = imagem_referencia.shape[:2]
 
     if homografia is None:
-        # sem alinhamento possível: só deixa do mesmo tamanho para não quebrar o resto
-        alinhada = cv2.resize(imagem_teste, (largura, altura))
-        return alinhada, np.full((altura, largura), 255, np.uint8), None
+        # Redimensionar não corrige rotação ou translação e pode gerar falsos defeitos.
+        raise ErroAlinhamento(
+            "Não foi possível alinhar a placa testada à referência. "
+            "Confira se as imagens correspondem à mesma placa e tente novamente.")
 
     alinhada = cv2.warpPerspective(imagem_teste, homografia, (largura, altura))
     area_valida = cv2.warpPerspective(

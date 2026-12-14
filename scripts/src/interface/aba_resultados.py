@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 
 from .componentes import VisualizadorImagem
 
-COLUNAS = ["ID", "Tipo", "X", "Y", "Largura", "Altura", "Área (px)"]
+COLUNAS = ["ID", "Tipo", "X", "Y", "Largura", "Altura", "Área (px²)"]
 CHAVES = ["id", "tipo", "x", "y", "largura", "altura", "area"]
 
 # cores em BGR (padrão do OpenCV)
@@ -39,6 +39,22 @@ def desenhar_regioes(imagem, regioes, id_selecionado=None):
     return desenho
 
 
+def recortar_regiao(imagem_referencia, imagem_teste, regiao):
+    """Recorta a mesma vizinhança nas duas imagens já registradas.
+
+    A margem dá contexto às trilhas ao redor do defeito. As coordenadas
+    são limitadas aos limites das imagens; os pixels originais não mudam.
+    """
+    x, y = regiao["x"], regiao["y"]
+    largura, altura = regiao["largura"], regiao["altura"]
+    margem = max(20, max(largura, altura) // 2)
+    h, w = imagem_referencia.shape[:2]
+    x1, y1 = max(0, x - margem), max(0, y - margem)
+    x2, y2 = min(w, x + largura + margem), min(h, y + altura + margem)
+    return (imagem_referencia[y1:y2, x1:x2].copy(),
+            imagem_teste[y1:y2, x1:x2].copy())
+
+
 class AbaResultados(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -47,6 +63,20 @@ class AbaResultados(QWidget):
         # --- Placa com os defeitos ---
         self.visualizador = VisualizadorImagem("Defeitos destacados")
         self.visualizador.limpar("Rode uma inspeção para ver os resultados")
+
+        # --- Detalhe da região selecionada (oculto até a seleção) ---
+        self.grupo_detalhe = QGroupBox("Comparação ampliada do defeito")
+        self.rotulo_detalhe = QLabel()
+        self.visualizador_referencia = VisualizadorImagem("Referência")
+        self.visualizador_teste = VisualizadorImagem("Testada alinhada")
+        recortes = QHBoxLayout()
+        for visualizador in (self.visualizador_referencia, self.visualizador_teste):
+            visualizador.rotulo_imagem.setMinimumSize(120, 120)
+            recortes.addWidget(visualizador, 1)
+        detalhe = QVBoxLayout(self.grupo_detalhe)
+        detalhe.addWidget(self.rotulo_detalhe)
+        detalhe.addLayout(recortes, 1)
+        self.grupo_detalhe.hide()
 
         # --- Resumo ---
         self.rotulo_quantidade = QLabel("—")
@@ -89,15 +119,21 @@ class AbaResultados(QWidget):
         coluna = QVBoxLayout()
         coluna.addWidget(grupo_resumo)
         coluna.addWidget(grupo_metricas)
-        coluna.addWidget(QLabel("Regiões candidatas a defeito (clique para destacar)"))
+        coluna.addWidget(QLabel("Regiões candidatas a defeito (clique para ampliar)"))
         coluna.addWidget(self.tabela, 1)
         coluna.addWidget(self.botao_exportar)
         painel_direito = QWidget()
         painel_direito.setLayout(coluna)
         painel_direito.setMaximumWidth(580)
 
+        painel_esquerdo = QWidget()
+        imagens = QVBoxLayout(painel_esquerdo)
+        imagens.setContentsMargins(0, 0, 0, 0)
+        imagens.addWidget(self.visualizador, 2)
+        imagens.addWidget(self.grupo_detalhe, 1)
+
         layout = QHBoxLayout(self)
-        layout.addWidget(self.visualizador, 1)
+        layout.addWidget(painel_esquerdo, 1)
         layout.addWidget(painel_direito)
 
     def mostrar_resultados(self, resultado):
@@ -106,15 +142,22 @@ class AbaResultados(QWidget):
         regioes = resultado["regioes"]
 
         self.rotulo_quantidade.setText(str(len(regioes)))
-        self.rotulo_area_total.setText(f"{sum(r['area'] for r in regioes)} px")
+        self.rotulo_area_total.setText(f"{sum(r['area'] for r in regioes)} px²")
         angulo = resultado.get("angulo_estimado")
         self.rotulo_angulo.setText("—" if angulo is None else f"{angulo:.1f}°")
         self.rotulo_tempo.setText(f"{resultado['tempo_segundos'] * 1000:.0f} ms")
 
-        self.tabela.setRowCount(len(regioes))
-        for linha, regiao in enumerate(regioes):
-            for coluna, chave in enumerate(CHAVES):
-                self.tabela.setItem(linha, coluna, QTableWidgetItem(str(regiao[chave])))
+        # IDs e recortes de uma inspeção anterior não devem ficar selecionados.
+        sinais_bloqueados = self.tabela.blockSignals(True)
+        try:
+            self.tabela.clearSelection()
+            self.tabela.setRowCount(len(regioes))
+            for linha, regiao in enumerate(regioes):
+                for coluna, chave in enumerate(CHAVES):
+                    self.tabela.setItem(linha, coluna, QTableWidgetItem(str(regiao[chave])))
+        finally:
+            self.tabela.blockSignals(sinais_bloqueados)
+        self.limpar_detalhe()
 
         # métricas contra o gabarito (só quando a imagem é do dataset e tem XML)
         metricas = resultado.get("metricas")
@@ -133,14 +176,45 @@ class AbaResultados(QWidget):
         self.botao_exportar.setEnabled(bool(regioes))
         self.visualizador.mostrar(desenhar_regioes(resultado["imagem_teste"], regioes))
 
+    def limpar_resultados(self):
+        """Descarta resultados antigos e impede a exportação de uma inspeção inválida."""
+        self.resultado = None
+        self.limpar_detalhe()
+        self.tabela.setRowCount(0)
+        self.botao_exportar.setEnabled(False)
+        for rotulo in (self.rotulo_quantidade, self.rotulo_area_total,
+                       self.rotulo_angulo, self.rotulo_tempo,
+                       *self.rotulos_metricas.values()):
+            rotulo.setText("—")
+        self.aviso_metricas.setText("Rode uma inspeção com uma imagem do dataset.")
+        self.visualizador.limpar("Rode uma inspeção para ver os resultados")
+
+    def limpar_detalhe(self):
+        self.grupo_detalhe.hide()
+        self.rotulo_detalhe.clear()
+        self.visualizador_referencia.limpar()
+        self.visualizador_teste.limpar()
+
     def destacar_selecionada(self):
-        # pinta de amarelo a região clicada na tabela
+        # Pinta de amarelo a região clicada e compara os mesmos pixels nas placas.
         if self.resultado is None:
             return
         linhas = self.tabela.selectionModel().selectedRows()
-        id_selecionado = int(self.tabela.item(linhas[0].row(), 0).text()) if linhas else None
+        item = self.tabela.item(linhas[0].row(), 0) if linhas else None
+        id_selecionado = int(item.text()) if item is not None else None
+        regioes = self.resultado["regioes"]
+        regiao = next((r for r in regioes if r["id"] == id_selecionado), None)
         self.visualizador.mostrar(
-            desenhar_regioes(self.resultado["imagem_teste"], self.resultado["regioes"], id_selecionado))
+            desenhar_regioes(self.resultado["imagem_teste"], regioes, id_selecionado))
+        if regiao is None:
+            self.limpar_detalhe()
+            return
+        referencia, testada = recortar_regiao(
+            self.resultado["imagem_referencia"], self.resultado["imagem_teste"], regiao)
+        self.rotulo_detalhe.setText(f"Região {regiao['id']} — {regiao['tipo']}")
+        self.grupo_detalhe.show()
+        self.visualizador_referencia.mostrar(referencia)
+        self.visualizador_teste.mostrar(testada)
 
     def exportar_csv(self):
         caminho, _ = QFileDialog.getSaveFileName(self, "Exportar regiões", "regioes.csv", "CSV (*.csv)")

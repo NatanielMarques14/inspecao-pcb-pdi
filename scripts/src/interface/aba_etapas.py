@@ -39,7 +39,7 @@ class AbaEtapas(QWidget):
 
         self.campo_area_minima = QSpinBox()
         self.campo_area_minima.setRange(0, 10000)
-        self.campo_area_minima.setSuffix(" px")
+        self.campo_area_minima.setSuffix(" px²")
         self.campo_area_minima.setValue(pipeline.AREA_MINIMA_PADRAO)
         self.campo_area_minima.setToolTip("Regiões menores que isso são descartadas.")
 
@@ -73,7 +73,17 @@ class AbaEtapas(QWidget):
 
         layout = QHBoxLayout(self)
         layout.addWidget(painel_esquerdo)
-        layout.addWidget(self.visualizador, 1)
+        painel_imagem = QVBoxLayout()
+        painel_imagem.addWidget(self.visualizador, 1)
+        self.legenda_registro = QLabel(
+            '<span style="color:#b83232; font-weight:bold">Vermelho: referência</span>'
+            ' | <span style="color:#087d86; font-weight:bold">Ciano: testada</span>'
+            ' | Cinza: intensidades coincidentes.<br>'
+            'Mesmo quadro, sem redimensionamento. Bordas podem representar áreas sem imagem.')
+        self.legenda_registro.setWordWrap(True)
+        self.legenda_registro.hide()
+        painel_imagem.addWidget(self.legenda_registro)
+        layout.addLayout(painel_imagem, 1)
 
     def parametros(self):
         """Valores atuais, no formato que pipeline.executar recebe."""
@@ -102,8 +112,18 @@ class AbaEtapas(QWidget):
         self.mostrar_etapa(self.lista_etapas.currentRow())
         self.botao_aplicar.setEnabled(True)
 
+    def limpar_etapas(self):
+        """Descarta etapas de uma inspeção anterior que não está mais válida."""
+        self.etapas = []
+        self.lista_etapas.clear()
+        self.botao_aplicar.setEnabled(False)
+        self.legenda_registro.hide()
+        self.visualizador.definir_titulo("Etapa selecionada")
+        self.visualizador.limpar("Rode uma inspeção para ver as etapas")
+
     def mostrar_etapa(self, linha):
         if 0 <= linha < len(self.etapas):
             nome, imagem = self.etapas[linha]
+            self.legenda_registro.setVisible(nome.startswith("Sobreposição"))
             self.visualizador.definir_titulo(nome)
             self.visualizador.mostrar(imagem)

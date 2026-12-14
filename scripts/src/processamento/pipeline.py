@@ -9,7 +9,7 @@ Etapas:
 4. Análise: abertura morfológica + componentes conexos
 5. Classificação: tipo de defeito de cada região (classificacao.py)
 
-Devolve um dicionário com: imagem_teste (alinhada), etapas (lista de (nome, imagem)),
+Devolve um dicionário com: imagem_referencia, imagem_teste (alinhada), etapas (lista de (nome, imagem)),
 regioes (cada uma com id, x, y, largura, altura, area, centro e tipo), parametros,
 angulo_estimado e tempo_segundos.
 """
@@ -31,6 +31,33 @@ def para_cinza(imagem):
     if imagem.ndim == 2:
         return imagem
     return cv2.cvtColor(imagem, cv2.COLOR_BGR2GRAY)
+
+
+def sobreposicoes_registro(imagem_referencia, imagem_teste, alinhada):
+    """Visualização diagnóstica: referência em vermelho e testada em ciano.
+
+    Usa o mesmo quadro para antes e depois, sem redimensionar as placas.
+    Regiões fora das imagens são preenchidas com zero (preto). Não participa
+    da detecção de defeitos nem modifica as imagens de entrada.
+    """
+    referencia = para_cinza(imagem_referencia)
+    testada = para_cinza(imagem_teste)
+    registrada = para_cinza(alinhada)
+    altura = max(referencia.shape[0], testada.shape[0], registrada.shape[0])
+    largura = max(referencia.shape[1], testada.shape[1], registrada.shape[1])
+
+    def preencher(imagem):
+        quadro = np.zeros((altura, largura), dtype=np.uint8)
+        h, w = imagem.shape
+        quadro[:h, :w] = imagem
+        return quadro
+
+    vermelho = preencher(referencia)
+    antes = preencher(testada)
+    depois = preencher(registrada)
+    # OpenCV armazena canais na ordem BGR: B e G formam o ciano.
+    return (cv2.merge((antes, antes, vermelho)),
+            cv2.merge((depois, depois, vermelho)))
 
 
 def alinhar_placas(imagem_referencia, imagem_teste):
@@ -93,11 +120,22 @@ def executar(imagem_referencia, imagem_teste, alinhamento=None,
                                               int(x), int(y), int(largura), int(altura)),
         })
 
+    # Registra o tempo antes de gerar as imagens exclusivamente diagnósticas.
+    tempo_segundos = time.perf_counter() - inicio + alinhamento["tempo_segundos"]
+    sobreposicao_antes, sobreposicao_depois = sobreposicoes_registro(
+        imagem_referencia, imagem_teste, alinhada)
+
     return {
+        "imagem_referencia": imagem_referencia,
         "imagem_teste": alinhada,
         "etapas": [
             ("Referência em cinza", cinza_referencia),
+            ("Sobreposição antes do registro", sobreposicao_antes),
+            ("Sobreposição após o registro", sobreposicao_depois),
             ("Placa testada alinhada", alinhada),
+            ("Placa testada alinhada em cinza", cinza_teste),
+            ("Referência suavizada (Gaussiano 5 x 5)", suave_referencia),
+            ("Testada suavizada (Gaussiano 5 x 5)", suave_teste),
             ("Diferença absoluta", diferenca),
             ("Máscara após limiar", mascara),
             ("Máscara após abertura", mascara_limpa),
@@ -106,5 +144,5 @@ def executar(imagem_referencia, imagem_teste, alinhamento=None,
         "parametros": {"limiar": limiar, "tamanho_kernel": tamanho_kernel, "area_minima": area_minima},
         "angulo_estimado": alinhamento["angulo"],
         # tempo total da inspeção, contando o alinhamento (mesmo se foi reaproveitado)
-        "tempo_segundos": time.perf_counter() - inicio + alinhamento["tempo_segundos"],
+        "tempo_segundos": tempo_segundos,
     }

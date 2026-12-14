@@ -12,7 +12,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QTabWidget
 
-from ..processamento import avaliacao, pipeline
+from ..processamento import avaliacao, pipeline, registro
 
 from .aba_etapas import AbaEtapas
 from .aba_inspecao import AbaInspecao
@@ -105,6 +105,18 @@ class JanelaPrincipal(QMainWindow):
             resultado = pipeline.executar(imagem_referencia, imagem_teste,
                                           alinhamento=self.ultimo_alinhamento,
                                           **self.aba_etapas.parametros())
+        except registro.ErroAlinhamento as erro:
+            QApplication.restoreOverrideCursor()
+            self.ultimo_par = None
+            self.ultimo_alinhamento = None
+            self.aba_etapas.limpar_etapas()
+            self.aba_resultados.limpar_resultados()
+            self.abas.setCurrentWidget(self.aba_inspecao)
+            mensagem = "Inspeção interrompida: falha no alinhamento."
+            self.aba_inspecao.mostrar_situacao(mensagem)
+            self.statusBar().showMessage(mensagem)
+            QMessageBox.warning(self, "Falha no alinhamento", str(erro))
+            return False
         except Exception as erro:  # no protótipo, mostrar o erro ajuda a depurar
             QApplication.restoreOverrideCursor()
             QMessageBox.critical(self, "Erro no processamento", str(erro))
