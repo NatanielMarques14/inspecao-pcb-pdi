@@ -9,13 +9,23 @@ Matrícula: 554664
 Professor: Alexandre Coelho
 
 
-Observação: Além da parte de CUDA foi implementado uma interface para o projeto final da disciplina de PDI, com participação de 4 outros alunos. Suas contribuições e atividades estão relatadas no README.md da raiz original.
+Observação: além da parte em CUDA, foi implementada uma interface gráfica para o projeto final da disciplina de PDI, com a participação de outros 4 alunos. As contribuições e atividades de cada um estão no `README.md` da raiz do repositório.
 
 ## O que o programa faz
 
 O programa compara uma placa de circuito impresso de **referência** (sem defeitos) com uma placa **testada** e mostra onde elas são diferentes. A comparação de pixels (diferença absoluta + limiar) é feita na **GPU**, com um kernel CUDA, e também na **CPU**, para conferir o resultado e comparar os tempos.
 
-Esta pasta é a versão em C++/CUDA da parte central do sistema de PDI do grupo, feito em Python que implementa uma interface gráfica para o user subir suas imagens e investigar os defeitos nas placas (pasta `scripts/`).
+Esta pasta é a versão em C++/CUDA da parte central do sistema de PDI do grupo, feito em Python, que tem uma interface gráfica para o usuário carregar as imagens e investigar os defeitos nas placas (pasta `scripts/`).
+
+A lógica é a mesma nas duas versões. Alguns valores padrão são diferentes:
+
+| Parâmetro | Python (`pipeline.py`) | C++/CUDA (esta pasta) |
+|---|---|---|
+| Suavização | gaussiana 5 × 5 | gaussiana 3 × 3 |
+| Limiar | 40 (ajustável na aba Etapas) | 20 (ajustável pela linha de comando) |
+| Abertura (morfologia) | 3 × 3 | 3 × 3 |
+| Área mínima | 20 px | 20 px |
+| Alinhamento | ORB 5000 pontos, Lowe 0,75, RANSAC 3 px | igual |
 
 
 ### Etapas
@@ -94,7 +104,7 @@ mkdir -p resultados/cuda
 A estrutura do projeto deve ficar assim (só as partes usadas pelo programa CUDA):
 
 ```
-trabalho_final/
+inspecao-pcb-pdi/
 ├── cuda/                         esta pasta (rode os comandos daqui)
 ├── dados/
 │   ├── amostras/                 amostra incluída no projeto (placa 07)
@@ -152,7 +162,7 @@ Se o código estiver errado, o kernel não roda e a linha `Pixels diferentes ent
 | `placa_testada` | foto da placa a ser inspecionada |
 | `limiar` | opcional. Diferença mínima (0 a 255) para um pixel ser marcado. Padrão: **20** |
 
-O limiar padrão é 20 porque, no dataset, a maior diferença causada pelos defeitos fica em torno de 35. Com limiar 40, nenhum defeito era encontrado.
+O limiar padrão é 20. Com a suavização 3 × 3, a maior diferença na imagem `07_short_01` é 35 (linha `Maior diferenca na imagem` da saída). Por isso, um limiar de 35 ou mais não marca nenhum pixel nessa imagem.
 
 O programa precisa ser executado **de dentro da pasta `cuda`**, e a pasta de saída precisa existir:
 

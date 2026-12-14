@@ -1,37 +1,26 @@
 # Pendências do repositório
 
-Itens que a organização do repositório (Breno) deixou em aberto por depender de
-informação ou de arquivos de outros membros. Remover cada item quando resolvido.
+Itens em aberto. Remover cada item quando resolvido.
 
-## Arquivos que ainda faltam
+## Funcionalidades
 
-- [ ] **`.python-version`**: versão do Python usada pela equipe ainda não confirmada
-      (perguntar ao Nataniel, que mantém o `pyproject.toml` e o `uv.lock`). Deve
-      ser compatível com o `requires-python` do `pyproject.toml`.
-- [ ] **`pyproject.toml` e `uv.lock`**: responsabilidade do Nataniel (ou de quem
-      ele indicar). O README assume `uv sync` e `uv run python main.py`.
-- [ ] **`.vscode/settings.json`**: vem do Nataniel; o `.gitignore` já o preserva.
-- [ ] **`docs/fluxograma.svg`**: o Nataniel vai subir. O README já aponta para ele.
-- [ ] **`docs/fluxograma.png`**: exportar do `.svg` oficial depois que ele subir.
-- [ ] Demais arquivos de `scripts/src/` (abas, `componentes.py`, `pipeline.py`,
-      `registro.py`) e `scripts/analise_dataset.py`: cada dono sobe o seu. A janela
-      principal só roda depois que todos entrarem.
+- [ ] **Classificação por tipo de defeito (F4):** as regiões saem como "não classificado".
+- [ ] **Avaliação contra as anotações:** calcular precisão, revocação, F1 e falsos
+      positivos comparando as regiões detectadas com os XML do dataset.
+- [ ] **Métricas na aba Resultados:** preencher o painel que já existe na aba
+      depois que a avaliação estiver pronta.
 
 ## Decisões a confirmar com a equipe
 
-- [ ] **Local do dataset:** o `dados/README.md` e o `.gitignore` assumem
-      `dados/PCB_DATASET/`. Conferir se o `analise_dataset.py` (Bruno) usa esse caminho.
-- [ ] **`dados/referencias/`:** o `.gitignore` ignora as imagens cadastradas e
-      mantém só o `.gitkeep`. Se a equipe preferir versionar as 10 referências de
-      `PCB_USED`, remover as duas últimas linhas da regra no `.gitignore`.
+- [ ] **Local das referências cadastradas:** a aba Referências salva as placas em
+      `scripts/dados/referencias/` (caminho definido por `RAIZ_PROJETO` em
+      `aba_referencias.py`). O `.gitignore` também mantém a pasta `dados/referencias/`
+      com um `.gitkeep`. Decidir qual das duas pastas fica como a oficial.
 - [ ] **`resultados/`:** não está ignorada, para versionar as saídas da análise do
-      dataset. Ignorar se preferirem manter só o código.
+      dataset. As imagens geradas pelo programa CUDA ficam fora (só o `lote.csv` é versionado).
 
 ## Conteúdo do README a validar
 
-- [x] **GPU/CUDA:** README atualizado. A versão em C++/CUDA está na pasta `cuda/`,
-      com instruções e resultados em `cuda/README.md`.
-- [ ] **Status das funcionalidades (F1 a F7):** tabela baseada no vídeo de
-      demonstração e no email de divisão de tarefas; cada dono deve conferir a sua.
+- [ ] **Status das funcionalidades (F1 a F7):** cada dono deve conferir a sua linha da tabela.
 - [ ] **Resultados/métricas:** a seção está preparada, mas as métricas contra as
-      anotações (precisão, revocação, F1) só entram quando a avaliação for implementada.
+      anotações só entram quando a avaliação for implementada.

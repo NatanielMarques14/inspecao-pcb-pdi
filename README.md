@@ -94,7 +94,7 @@ uv run python main.py
 Rode sempre a partir da raiz do projeto. Para a análise do dataset (gera a pasta `resultados/analise_dataset/`):
 
 ```bash
-uv run python scripts/analise_dataset.py
+uv run python scripts/analise_dataset.py dados/PCB_DATASET
 ```
 
 ## Estrutura do repositório
@@ -104,19 +104,29 @@ inspecao-pcb-pdi/
 ├── main.py                      # ponto de entrada da aplicação
 ├── pyproject.toml               # dependências (gerenciadas com uv)
 ├── uv.lock
-├── cuda/                        # versão em C++/CUDA (ver cuda/README.md)
+├── .python-version
+├── cuda/                        # versão em C++/CUDA (PI IV), ver cuda/README.md
+│   ├── Makefile
+│   ├── README.md
+│   ├── testar_lote.sh           # teste em lote com 60 imagens do dataset
+│   ├── include/                 # alinhamento.h, diferenca_cpu.h, diferenca_gpu.h, mapa_defeitos.h
+│   └── src/                     # main.cpp, alinhamento.cpp, diferenca_cpu.cpp, diferenca_gpu.cu, mapa_defeitos.cpp
 ├── dados/
 │   ├── README.md                # estrutura e observações sobre o dataset
 │   ├── amostras/                # amostra da placa 07 para testar o programa CUDA
-│   └── referencias/             # placas de referência cadastradas (local)
+│   ├── referencias/             # só o .gitkeep no repositório
+│   └── PCB_DATASET/             # dataset completo (baixado à parte, ignorado pelo git)
 ├── docs/
 │   ├── fluxograma.svg           # casos de uso e fluxo de utilização
-│   └── PENDENCIAS.md            # itens em aberto do repositório
-├── resultados/                  # gerada ao rodar a análise do dataset e o programa CUDA
-│   ├── analise_dataset/
-│   └── cuda/
+│   ├── fluxograma.png           # o mesmo fluxograma em PNG
+│   ├── PENDENCIAS.md            # itens em aberto do repositório
+│   └── RELATORIO_ATIVIDADES.md  # relatório das atividades da equipe (27/11/2026)
+├── resultados/
+│   ├── analise_dataset/         # gerada pelo analise_dataset.py
+│   └── cuda/                    # gerada pelo programa CUDA (só o lote.csv é versionado)
 └── scripts/
     ├── analise_dataset.py       # análise inicial do dataset
+    ├── dados/referencias/       # placas cadastradas pela aba Referências (local, ignorada pelo git)
     └── src/
         ├── interface/           # telas (PySide6)
         │   ├── janela_principal.py
@@ -126,8 +136,8 @@ inspecao-pcb-pdi/
         │   ├── aba_referencias.py
         │   └── componentes.py   # componentes de visualização compartilhados
         └── processamento/
-            ├── pipeline.py      # alinhamento, comparação e análise de regiões
-            └── registro.py      # identificação da referência e registro
+            ├── pipeline.py      # comparação, limiarização, morfologia e análise de regiões
+            └── registro.py      # identificação da referência e registro (alinhamento)
 ```
 
 ## Dados
@@ -148,7 +158,7 @@ A avaliação quantitativa contra as anotações do dataset (precisão, revocaç
 
 ### Versão em CUDA
 
-A pasta [`cuda/`](cuda/README.md), feita por Nataniel, é a versão em C++/CUDA da parte central do sistema. O alinhamento corresponde ao `registro.py`, e a diferença, o limiar e o mapa de defeitos correspondem ao `pipeline.py`. A diferença absoluta e a limiarização rodam num kernel CUDA e também na CPU, para conferir o resultado e comparar os tempos.
+A pasta [`cuda/`](cuda/README.md), feita por Nataniel, é a versão em C++/CUDA da parte central do sistema. O alinhamento corresponde ao `registro.py`, e a diferença, o limiar e o mapa de defeitos correspondem ao `pipeline.py`. A diferença absoluta e a limiarização rodam num kernel CUDA e também na CPU, para conferir o resultado e comparar os tempos. A lógica é a mesma do Python. Alguns valores padrão mudam: a suavização é gaussiana 3 × 3 (5 × 5 no Python) e o limiar é 20 (40 no Python).
 
 Resultados no servidor da disciplina (NVIDIA RTX 5070 e Intel i7-14700KF), com 60 imagens do dataset (a primeira de cada tipo de defeito em cada uma das 10 placas):
 

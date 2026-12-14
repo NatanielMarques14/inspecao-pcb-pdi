@@ -34,3 +34,9 @@ dados/referencias/*
 # Só o lote.csv é versionado.
 resultados/cuda/*
 !resultados/cuda/lote.csv
+
+# Referências cadastradas pela aba Referências (gravadas em scripts/dados/referencias/)
+scripts/dados/
+
+# Arquivos de workspace do VS Code
+*.code-workspace
